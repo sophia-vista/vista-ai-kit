@@ -16,8 +16,14 @@ old = set(json.loads(manifest.read_text())) if manifest.exists() else set()
 wanted = {f"agents/{p.name}": p for p in (src / "agents").glob("*.md")}
 wanted.update({f"skills/{p.name}": p for p in (src / "skills").iterdir() if p.is_dir()})
 
+# Read settings first, so a broken file stops the run before anything changes.
+settings = dest / "settings.json"
+data = json.loads(settings.read_text()) if settings.exists() else {}
+
 def remove(path):
-    if path.is_dir():
+    if path.is_symlink():
+        path.unlink()
+    elif path.is_dir():
         shutil.rmtree(path)
     elif path.exists():
         path.unlink()
@@ -26,15 +32,19 @@ for rel in old - set(wanted):
     remove(dest / rel)
 
 installed = []
-for rel, source in sorted(wanted.items()):
-    target = dest / rel
-    if target.exists() and rel not in old:
+for rel in sorted(wanted):
+    if (dest / rel).exists() and rel not in old:
         print(f"kept your own {rel}")
-        continue
+    else:
+        installed.append(rel)
+# Recorded before copying, so a run that stops midway can still be finished by the next one.
+manifest.write_text(json.dumps(installed) + "\n")
+
+for rel in installed:
+    source, target = wanted[rel], dest / rel
     remove(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     (shutil.copytree if source.is_dir() else shutil.copy2)(source, target)
-    installed.append(rel)
 
 for folder in ("hooks", "templates"):
     remove(kit / folder)
@@ -51,14 +61,11 @@ block = f"{start}\n{(src / 'global' / 'CLAUDE.md').read_text().strip()}\n{end}\n
 memory.write_text((text.strip() + "\n\n" if text.strip() else "") + block)
 
 # Add the hook without touching other settings.
-settings = dest / "settings.json"
-data = json.loads(settings.read_text()) if settings.exists() else {}
 command = f"bash '{kit / 'hooks' / 'guard-read.sh'}'"
 entries = data.setdefault("hooks", {}).setdefault("PreToolUse", [])
 if not any(h.get("command") == command for e in entries for h in e.get("hooks", [])):
     entries.append({"matcher": "Read", "hooks": [{"type": "command", "command": command, "timeout": 10}]})
     settings.write_text(json.dumps(data, indent=2) + "\n")
 
-manifest.write_text(json.dumps(installed) + "\n")
 print(f"vista-ai-kit installed: {len(installed)} agents and skills into {dest}")
 PY

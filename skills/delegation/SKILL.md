@@ -1,6 +1,6 @@
 ---
 name: delegation
-description: Token-aware delegation. Use before spawning a subagent, before a long build or test run, or when a session is getting long or expensive.
+description: Token-aware delegation. Use before spawning a subagent, before a long build or test run, or when a session is getting long or expensive. A project's own delegation skill comes first.
 ---
 
 # Delegation and usage
