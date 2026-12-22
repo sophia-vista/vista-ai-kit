@@ -17,6 +17,10 @@ for f in list(Path("skills").glob("*/SKILL.md")) + list(Path("agents").glob("*.m
     name = f.parent.name if f.name == "SKILL.md" else f.stem
     if fields.get("name", "").strip() != name:
         bad.append(f"{f}: name does not match {name}")
+    for key, value in fields.items():
+        v = value.strip()
+        if v[:1] not in ("'", '"') and ": " in v:
+            bad.append(f"{f}: unquoted ': ' in {key} is invalid YAML")
     if not fields.get("description", "").strip():
         bad.append(f"{f}: no description")
     if f.name == "SKILL.md" and set(fields) - allowed:
@@ -46,6 +50,13 @@ grep -q "Personal preferences" "$tmp/.claude/CLAUDE.md" || fail "preferences mis
 grep -qx mine "$tmp/.claude/skills/habits/SKILL.md" || fail "overwrote a user's skill"
 grep -q '"theme": "dark"' "$tmp/.claude/settings.json" || fail "lost settings"
 [ -f "$tmp/.claude/agents/scout.md" ] || fail "agents missing"
+
+# A run that fails midway must not stop later runs from updating the kit's files.
+half="$tmp/half"; mkdir -p "$half/.claude"; echo '{bad' > "$half/.claude/settings.json"
+HOME="$half" CLAUDE_CONFIG_DIR= bash install.sh >/dev/null 2>&1 && fail "accepted broken settings.json"
+echo '{}' > "$half/.claude/settings.json"
+out="$(HOME="$half" CLAUDE_CONFIG_DIR= bash install.sh)"
+case "$out" in *"kept your own"*) fail "treats its own files as the user's after a failed run" ;; esac
 
 guard="$tmp/.claude/kit/hooks/guard-read.sh"
 head -c 40000 /dev/zero > "$tmp/big.txt"

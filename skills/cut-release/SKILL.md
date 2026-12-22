@@ -1,6 +1,6 @@
 ---
 name: cut-release
-description: Gather what merged since the last release tag into one release PR with a version bump and changelog entry. Use when asked to release, cut a version or write release notes. Add "dry run" to only report.
+description: Gather what merged since the last release tag into one release PR with a version bump and changelog entry. Use when asked to release, cut a version or write release notes. Add "dry run" to only report. A project's own release command or skill comes first.
 ---
 
 # Cutting a release

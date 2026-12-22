@@ -1,6 +1,6 @@
 ---
 name: docs-writer
-description: Writes the record-keeping for a finished change from a brief: changelog entry, version bump, README or docs text. Not for deciding what the rules or behaviour should be.
+description: Writes the record-keeping for a finished change from a brief, such as a changelog entry, version bump, README or docs text. Not for deciding what the rules or behaviour should be.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 maxTurns: 25

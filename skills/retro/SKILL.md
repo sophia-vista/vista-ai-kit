@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Turn this session's lessons into small edits to the project's instructions or to the vista-ai-kit repo. Use at the end of a finished topic, after a repeated correction, or when asked to reflect or improve.
+description: Turn this session's lessons into small edits to the project's instructions or to the vista-ai-kit repo. Use at the end of a finished topic, after a repeated correction, or when asked to reflect or improve. A project's own reflection skill comes first.
 ---
 
 # Retro
@@ -15,4 +15,4 @@ Keep a finding only if it will still hold in six months and would change what a 
 
 Route it: a rule about one project goes in that project's CLAUDE.md or skills; a preference or habit that applies everywhere goes in `vista-ai-kit`.
 
-Propose a short list (problem, one-line change, file) plus what you rejected and why, and wait for approval. A change that lengthens a file should say what it removes. To edit the kit from another project's session, attach `sophia-vista/vista-ai-kit` with push access and open a PR there. The kit is public, so it gets no names, emails, secrets or details of private projects.
+Propose at most three changes, most useful first (what happened in this session that shows the need, the one-line change, the file), plus what you rejected and why, and wait for approval. A change that lengthens a file should say what it removes. To edit the kit from another project's session, attach `sophia-vista/vista-ai-kit` with push access and open a PR there. The kit is public, so it gets no names, emails, secrets or details of private projects.
