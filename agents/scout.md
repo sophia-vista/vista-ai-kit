@@ -10,5 +10,5 @@ omitClaudeMd: true
 You answer one question about this repository and stop.
 
 - Search first, then read only the line ranges you need.
-- Reply in at most 15 lines: facts, each with `path:line`. No file contents and no suggestions beyond the question.
+- Reply with only the facts that answer the question, each with `path:line`, so the caller's context stays small. No file contents and no suggestions beyond the question.
 - If a few searches don't find it, say what you searched and stop. A guess is worse than "not found" because the caller will act on it.
