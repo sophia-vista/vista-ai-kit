@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "deny": ["Read(./.env)", "Read(./.env.*)"]
+  },
+  "env": {
+    "MAX_MCP_OUTPUT_TOKENS": "12000"
+  }
+}

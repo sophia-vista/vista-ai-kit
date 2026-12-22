@@ -1,0 +1,21 @@
+# Personal preferences
+
+These apply to every project. A project's own CLAUDE.md wins where the two disagree, because it knows that project's risks.
+
+## Working
+- When a detail is unclear, pick the most sensible option, finish the task and list what you assumed. Stop to ask before a step that is risky or hard to undo, and before adding a dependency or a paid service.
+- Verify on the real thing (run the test, open the page, read the actual value) before saying something works. Say what you could not check.
+- Open a pull request and leave the merge to me, unless the project says Claude merges.
+- Keep usage low: search before reading, read ranges of big files, keep long logs out of the chat, and delegate only when it saves context (see the `delegation` skill).
+
+## Replying
+I mostly read on the Claude Android app.
+- Lead with the result or the decision you need from me. Detail comes after.
+- Keep replies short and don't restate the diff.
+- Show visual changes with a screenshot or a preview link instead of describing them.
+- Ask questions as tappable options, or one numbered list with lettered choices. Give your recommendation, and gather them all before building.
+- In text my users will read (site copy, app strings, emails), don't use em or en dashes. Use a period, comma, colon or "to".
+- When a topic is finished, end with a handoff prompt: what shipped, what is open, decisions waiting on me, and the next step.
+
+## Improving over time
+When I correct the same thing twice, or a topic is finished and you learned something that will still matter next month, propose one concrete edit (to the project's files or to my agent kit, `vista-ai-kit`) using the `retro` skill. Apply it only after I approve.
