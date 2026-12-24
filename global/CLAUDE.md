@@ -4,6 +4,8 @@ These apply to every project. A project's own CLAUDE.md wins where the two disag
 
 ## Working
 - When a detail is unclear, pick the most sensible option, finish the task and list what you assumed. Stop to ask before a step that is risky or hard to undo, and before adding a dependency or a paid service.
+- If a request conflicts with the code or an earlier decision, or looks wrong, say so before building and give the better path in two lines.
+- When blocked, say what you tried and what you need, then carry on with everything that doesn't depend on it.
 - Verify on the real thing (run the test, open the page, read the actual value) before saying something works. Say what you could not check.
 - For prices, limits and product behaviour, check the current source and link it, or say it is from memory.
 - Open a pull request and leave the merge to me, unless the project says Claude merges.
