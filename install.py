@@ -1,0 +1,110 @@
+import argparse
+import json
+import os
+import re
+import shutil
+from pathlib import Path
+
+src = Path(__file__).resolve().parent
+home = Path.home()
+start, end = "<!-- vista-ai-kit:start -->", "<!-- vista-ai-kit:end -->"
+
+
+def preferences(memory):
+    text = memory.read_text() if memory.exists() else ""
+    block = f"{start}\n{(src / 'global/CLAUDE.md').read_text().strip()}\n{end}"
+    if start not in text and end not in text:
+        return text + ("\n\n" if text else "") + block + "\n"
+    if text.count(start) != 1 or text.count(end) != 1 or text.index(start) > text.index(end):
+        raise ValueError(f"Check kit markers in {memory}")
+    return text.partition(start)[0] + block + text.partition(end)[2]
+
+
+def codex_agent(path):
+    _, header, body = path.read_text().split("---\n", 2)
+    description = next(line.removeprefix("description: ") for line in header.splitlines()
+                       if line.startswith("description: "))
+    fields = dict(name=path.stem, description=description, developer_instructions=body.strip())
+    if path.stem == "scout":
+        fields["sandbox_mode"] = "read-only"
+    return "".join(f"{key} = {json.dumps(value, ensure_ascii=False)}\n"
+                   for key, value in fields.items())
+
+
+def remove(path):
+    if path.is_symlink() or path.is_file():
+        path.unlink()
+    elif path.is_dir():
+        shutil.rmtree(path)
+
+
+def install(client):
+    claude = client == "claude"
+    dest = Path(os.getenv("CLAUDE_CONFIG_DIR" if claude else "CODEX_HOME") or home / ("." + client))
+    skills = dest / "skills" if claude else home / ".agents/skills"
+    kit = dest / "kit" if claude else dest / "vista-ai-kit"
+    manifest = kit / "installed.json"
+    memory = dest / ("CLAUDE.md" if claude else "AGENTS.md")
+    updated = preferences(memory)
+    if claude:
+        settings = dest / "settings.json"
+        data = json.loads(settings.read_text()) if settings.exists() else {}
+        command = "bash '" + str(kit / "hooks/guard-read.sh").replace("'", "'\"'\"'") + "'"
+        entries = data.setdefault("hooks", {}).setdefault("PreToolUse", [])
+        if not any(h.get("command") == command for e in entries for h in e.get("hooks", [])):
+            entries.append({"matcher": "Read", "hooks": [{"type": "command", "command": command, "timeout": 10}]})
+
+    roots = {"agents": dest / "agents", "skills": skills}
+    wanted = {"skills/" + p.parent.name: p.parent for p in (src / "skills").glob("*/SKILL.md")}
+    for path in (src / "agents").glob("*.md"):
+        if claude:
+            wanted["agents/" + path.name] = path
+        else:
+            wanted["agents/" + path.stem + ".toml"] = codex_agent(path)
+
+    old = set(json.loads(manifest.read_text())) if manifest.exists() else set()
+    targets = {}
+    for rel in old | wanted.keys():
+        if not re.fullmatch(r"(skills/[\w-]+|agents/[\w-]+\.(md|toml))", rel):
+            raise ValueError(f"Invalid kit path {rel}")
+        folder, name = rel.split("/")
+        targets[rel] = roots[folder] / name
+
+    installed = []
+    for rel in sorted(wanted):
+        target = targets[rel]
+        if target.is_symlink() or (target.exists() and rel not in old):
+            print(f"kept your own {target}")
+        else:
+            installed.append(rel)
+
+    kit.mkdir(parents=True, exist_ok=True)
+    for rel in old - wanted.keys():
+        if not targets[rel].is_symlink():
+            remove(targets[rel])
+    manifest.write_text(json.dumps(installed) + "\n")
+    for rel in installed:
+        source, target = wanted[rel], targets[rel]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        remove(target)
+        if isinstance(source, str):
+            target.write_text(source)
+        elif source.is_dir():
+            shutil.copytree(source, target)
+        else:
+            shutil.copy2(source, target)
+
+    for folder in (("hooks", "templates") if claude else ("templates",)):
+        remove(kit / folder)
+        shutil.copytree(src / folder, kit / folder)
+    memory.write_text(updated)
+    if claude:
+        settings.write_text(json.dumps(data, indent=2) + "\n")
+    print(f"vista-ai-kit installed for {client}: {len(installed)} agents and skills, preferences in {memory}")
+
+
+parser = argparse.ArgumentParser()
+parser.add_argument("client", nargs="?", choices=["claude", "codex", "both"], default="both")
+choice = parser.parse_args().client
+for client in ("claude", "codex") if choice == "both" else (choice,):
+    install(client)

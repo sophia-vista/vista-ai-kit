@@ -1,6 +1,7 @@
 #!/bin/bash
 # Checks skill and agent frontmatter, scans for private details, and installs into a temporary HOME.
 set -euo pipefail
+unset CODEX_HOME CLAUDE_CONFIG_DIR
 cd "$(dirname "$0")/.."
 fail() { echo "FAIL: $*"; exit 1; }
 
@@ -63,4 +64,45 @@ head -c 40000 /dev/zero > "$tmp/big.txt"
 code=0; echo "{\"tool_input\":{\"file_path\":\"$tmp/big.txt\"}}" | CLAUDE_PROJECT_DIR="$tmp/none" bash "$guard" 2>/dev/null || code=$?
 [ "$code" = 2 ] || fail "guard let a big file through"
 echo "{\"tool_input\":{\"file_path\":\"$tmp/big.txt\",\"limit\":5}}" | CLAUDE_PROJECT_DIR="$tmp/none" bash "$guard" || fail "guard blocked a ranged read"
+
+python3 -I - "$tmp" <<'PY'
+import json, sys, tomllib
+from pathlib import Path
+root = Path(sys.argv[1])
+codex = root / ".codex"
+assert not (codex / "settings.json").exists()
+assert not (codex / "vista-ai-kit/hooks").exists()
+assert (codex / "vista-ai-kit/templates/project/AGENTS.md").is_file()
+for agent in Path("agents").glob("*.md"):
+    data = tomllib.loads((codex / "agents" / (agent.stem + ".toml")).read_text())
+    assert data["name"] == agent.stem and data["description"]
+    assert data["developer_instructions"] == agent.read_text().split("---\n", 2)[2].strip()
+    assert (data.get("sandbox_mode") == "read-only") == (agent.stem == "scout")
+for f in Path("skills").glob("*/SKILL.md"):
+    assert (root / ".agents" / f).read_bytes() == f.read_bytes()
+assert len(json.loads((codex / "vista-ai-kit/installed.json").read_text())) == 10
+PY
+
+(
+  export HOME="$tmp/codex only" CODEX_HOME="$tmp/custom codex"
+  mkdir -p "$HOME/.agents/skills/habits" "$CODEX_HOME/agents"
+  echo mine > "$HOME/.agents/skills/habits/SKILL.md"
+  echo mine > "$CODEX_HOME/agents/gate.toml"
+  echo 'model = "mine"' > "$CODEX_HOME/config.toml"
+  printf 'before\n<!-- vista-ai-kit:start -->\nold\n<!-- vista-ai-kit:end -->\nafter\n' > "$CODEX_HOME/AGENTS.md"
+  bash install.sh codex
+  [ ! -e "$HOME/.claude" ] && [ ! -e "$HOME/.codex" ] || fail "wrong target"
+  grep -qx mine "$HOME/.agents/skills/habits/SKILL.md"
+  grep -qx mine "$CODEX_HOME/agents/gate.toml"
+  grep -qx 'model = "mine"' "$CODEX_HOME/config.toml"
+  for line in before after '# Personal preferences'; do grep -Fxq "$line" "$CODEX_HOME/AGENTS.md"; done
+  cp -r "$CODEX_HOME" "$tmp/snapshot"
+  echo stale > "$CODEX_HOME/agents/builder.toml"
+  bash install.sh codex
+  diff -r "$tmp/snapshot" "$CODEX_HOME"
+  echo '<!-- vista-ai-kit:end -->' >> "$CODEX_HOME/AGENTS.md"
+  if bash install.sh codex >/dev/null 2>&1; then fail "accepted unmatched markers"; fi
+)
+HOME="$tmp/claude-only" bash install.sh claude
+[ ! -e "$tmp/claude-only/.codex" ] || fail "Claude-only install wrote Codex files"
 echo "All checks passed"
