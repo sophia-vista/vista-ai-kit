@@ -1,34 +1,51 @@
 # vista-ai-kit
 
-My setup for Claude Code: preferences, subagents, skills and a hook, the same in every cloud session.
+Shared personal preferences, six skills and four agents for Claude Code and Codex. Project instructions take priority over personal preferences.
 
-## Install from your phone
+## Install
 
-1. In the Claude app or claude.ai/code, open your cloud environment's settings.
-2. Paste this into **Setup script** and save:
+Run as the account that will use the kit. Requires Bash and Python 3.9+. From a checkout, run one of these commands.
 
-   ```bash
-   git clone --depth 1 https://github.com/sophia-vista/vista-ai-kit /opt/vista-ai-kit \
-     && bash /opt/vista-ai-kit/install.sh || echo "vista-ai-kit not installed"
-   ```
+```bash
+bash install.sh codex
+bash install.sh claude
+bash install.sh both
+```
 
-3. Start a new session and ask: "what kit is loaded?"
+Running without arguments installs both clients. Start a new session after installation.
 
-This needs the repository to be public.
+## Cloud setup
 
-## Update and remove
+When the kit is already checked out, use `bash /workspace/vista-ai-kit/install.sh codex` in the environment setup script. Otherwise use the following script with Git and repository access. Change the last argument to `claude` or `both` as needed.
 
-- **Update:** merge your change to `main`. New sessions get it when the environment cache rebuilds (about two days), or sooner if you edit the setup script.
-- **Remove:** delete the lines from the setup script.
+```bash
+#!/bin/bash
+set -euo pipefail
+kit="$HOME/vista-ai-kit"
+if [ -d "$kit/.git" ]; then
+  git -C "$kit" pull --ff-only
+else
+  git clone --depth 1 https://github.com/sophia-vista/vista-ai-kit "$kit"
+fi
+bash "$kit/install.sh" codex
+```
 
-## What's inside
+This follows the default branch. It installs personal tools only. Run project dependency setup separately.
 
-| Folder | Holds |
-| :- | :- |
-| `global/` | Preferences for every session |
-| `agents/` | scout, gate, builder, docs-writer |
-| `skills/` | habits, delegation, open-pr, cut-release, retro, project-setup |
-| `hooks/` | Guard against reading huge files whole |
-| `templates/` | Starter files for a new repository |
+## Installed files
 
-A project's own instructions win over the preferences here.
+| Component | Claude Code | Codex |
+| --- | --- | --- |
+| Preferences from `global/CLAUDE.md` | `~/.claude/CLAUDE.md` | `~/.codex/AGENTS.md` |
+| Skills | `~/.claude/skills/` | `~/.agents/skills/` |
+| Agents | `~/.claude/agents/*.md` | `~/.codex/agents/*.toml` |
+| Templates and ownership manifest | `~/.claude/kit/` | `~/.codex/vista-ai-kit/` |
+| Large file guard | PreToolUse hook in settings.json | Read ranges by instruction only |
+
+`CLAUDE_CONFIG_DIR` and `CODEX_HOME` override the corresponding client directories. Codex skills always use the user's home directory. Codex agents inherit model selection and permissions, with a read-only sandbox for scout. Claude model aliases and tool lists stay in Claude.
+
+## Updating
+
+Rerun the installer after updating the checkout. Existing personal skills and agents are skipped on first install. The kit replaces files it previously installed, including edits inside managed skill folders. Keep personal notes outside the marked preference block. Removing the cloud setup command stops future installs. Existing files remain until removed or the environment is rebuilt.
+
+Run `bash tests/check.sh` with Python 3.11+ to check both installers in temporary homes and parse generated TOML.
