@@ -76,11 +76,22 @@ assert (codex / "vista-ai-kit/templates/project/AGENTS.md").is_file()
 for agent in Path("agents").glob("*.md"):
     data = tomllib.loads((codex / "agents" / (agent.stem + ".toml")).read_text())
     assert data["name"] == agent.stem and data["description"]
+    assert data["model"] == "gpt-6.2-sol"
+    assert data["model_reasoning_effort"] == ("medium" if agent.stem == "builder" else "low")
     assert data["developer_instructions"] == agent.read_text().split("---\n", 2)[2].strip()
     assert (data.get("sandbox_mode") == "read-only") == (agent.stem == "scout")
+for role, effort in [("planner", "medium"), ("reviewer", "high")]:
+    data = tomllib.loads((codex / "agents" / (role + ".toml")).read_text())
+    assert data["name"] == role and data["model"] == "gpt-6.3-astra"
+    assert data["model_reasoning_effort"] == effort and data["sandbox_mode"] == "read-only"
+    assert not (root / ".claude/agents" / (role + ".toml")).exists()
+routing = Path("global/codex.md").read_text().strip()
+assert routing in (codex / "AGENTS.md").read_text()
+assert routing not in (root / ".claude/CLAUDE.md").read_text()
+assert not (codex / "config.toml").exists()
 for f in Path("skills").glob("*/SKILL.md"):
     assert (root / ".agents" / f).read_bytes() == f.read_bytes()
-assert len(json.loads((codex / "vista-ai-kit/installed.json").read_text())) == 10
+assert len(json.loads((codex / "vista-ai-kit/installed.json").read_text())) == 12
 PY
 
 (

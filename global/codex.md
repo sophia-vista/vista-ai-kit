@@ -1,0 +1,1 @@
+For Codex, handle small tasks directly. For features use the delegation skill when authorized. Prefer Astra for planning and review, Sol for implementation. Reuse the current session for roles it can fill.

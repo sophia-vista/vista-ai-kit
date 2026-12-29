@@ -1,6 +1,6 @@
 # vista-ai-kit
 
-Shared personal preferences, six skills and four agents for Claude Code and Codex. Project instructions take priority over personal preferences.
+Shared personal preferences, six skills and four shared agents for Claude Code and Codex. Project instructions take priority over personal preferences.
 
 ## Install
 
@@ -42,7 +42,20 @@ This follows the default branch. It installs personal tools only. Run project de
 | Templates and ownership manifest | `~/.claude/kit/` | `~/.codex/vista-ai-kit/` |
 | Large file guard | PreToolUse hook in settings.json | Read ranges by instruction only |
 
-`CLAUDE_CONFIG_DIR` and `CODEX_HOME` override the corresponding client directories. Codex skills always use the user's home directory. Codex agents inherit model selection and permissions, with a read-only sandbox for scout. Claude model aliases and tool lists stay in Claude.
+`CLAUDE_CONFIG_DIR` and `CODEX_HOME` override the corresponding client directories. Codex skills always use the user's home directory. Codex adds two read-only roles for planning and review. Scout is also read-only. Claude model aliases and tool lists stay in Claude.
+
+## Codex routing
+
+For the fewest handoffs on feature work, start with Astra. For routine work, start with Sol. The installer leaves your main model and config.toml alone.
+
+| Role | Model | Effort |
+| --- | --- | --- |
+| Planner | GPT-6.3 Astra | Medium |
+| Reviewer | GPT-6.3 Astra | High |
+| Builder | GPT-6.2 Sol | Medium |
+| Scout, gate, docs-writer | GPT-6.2 Sol | Low |
+
+The delegation skill guides role selection when the client supports custom agents and delegation is authorized. A session already using Astra can plan and review directly. The limits are guidance, not enforced token quotas. If a model is unavailable, keep the task in the current session.
 
 ## Updating
 
