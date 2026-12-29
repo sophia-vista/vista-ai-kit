@@ -10,9 +10,12 @@ home = Path.home()
 start, end = "<!-- vista-ai-kit:start -->", "<!-- vista-ai-kit:end -->"
 
 
-def preferences(memory):
+def preferences(memory, claude):
     text = memory.read_text() if memory.exists() else ""
-    block = f"{start}\n{(src / 'global/CLAUDE.md').read_text().strip()}\n{end}"
+    rules = (src / "global/CLAUDE.md").read_text().strip()
+    if not claude:
+        rules += "\n\n" + (src / "global/codex.md").read_text().strip()
+    block = f"{start}\n{rules}\n{end}"
     if start not in text and end not in text:
         return text + ("\n\n" if text else "") + block + "\n"
     if text.count(start) != 1 or text.count(end) != 1 or text.index(start) > text.index(end):
@@ -25,6 +28,8 @@ def codex_agent(path):
     description = next(line.removeprefix("description: ") for line in header.splitlines()
                        if line.startswith("description: "))
     fields = dict(name=path.stem, description=description, developer_instructions=body.strip())
+    fields["model"] = "gpt-6.2-sol"
+    fields["model_reasoning_effort"] = "medium" if path.stem == "builder" else "low"
     if path.stem == "scout":
         fields["sandbox_mode"] = "read-only"
     return "".join(f"{key} = {json.dumps(value, ensure_ascii=False)}\n"
@@ -45,7 +50,7 @@ def install(client):
     kit = dest / "kit" if claude else dest / "vista-ai-kit"
     manifest = kit / "installed.json"
     memory = dest / ("CLAUDE.md" if claude else "AGENTS.md")
-    updated = preferences(memory)
+    updated = preferences(memory, claude)
     if claude:
         settings = dest / "settings.json"
         data = json.loads(settings.read_text()) if settings.exists() else {}
@@ -61,6 +66,10 @@ def install(client):
             wanted["agents/" + path.name] = path
         else:
             wanted["agents/" + path.stem + ".toml"] = codex_agent(path)
+
+    if not claude:
+        for path in (src / "codex/agents").glob("*.toml"):
+            wanted["agents/" + path.name] = path
 
     old = set(json.loads(manifest.read_text())) if manifest.exists() else set()
     targets = {}
