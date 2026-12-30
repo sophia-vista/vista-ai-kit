@@ -3,6 +3,7 @@ import json
 import os
 import re
 import shutil
+import tempfile
 from pathlib import Path
 
 src = Path(__file__).resolve().parent
@@ -10,10 +11,10 @@ home = Path.home()
 start, end = "<!-- vista-ai-kit:start -->", "<!-- vista-ai-kit:end -->"
 
 
-def preferences(memory, claude):
+def preferences(memory, client):
     text = memory.read_text() if memory.exists() else ""
     rules = (src / "global/CLAUDE.md").read_text().strip()
-    if not claude:
+    if client == "codex":
         rules += "\n\n" + (src / "global/codex.md").read_text().strip()
     block = f"{start}\n{rules}\n{end}"
     if start not in text and end not in text:
@@ -23,11 +24,16 @@ def preferences(memory, claude):
     return text.partition(start)[0] + block + text.partition(end)[2]
 
 
-def codex_agent(path):
+def agent_text(path):
     _, header, body = path.read_text().split("---\n", 2)
     description = next(line.removeprefix("description: ") for line in header.splitlines()
                        if line.startswith("description: "))
-    fields = dict(name=path.stem, description=description, developer_instructions=body.strip())
+    return description, body.strip()
+
+
+def codex_agent(path):
+    description, body = agent_text(path)
+    fields = dict(name=path.stem, description=description, developer_instructions=body)
     fields["model"] = "gpt-6.2-sol"
     fields["model_reasoning_effort"] = "medium" if path.stem == "builder" else "low"
     if path.stem == "scout":
@@ -43,14 +49,39 @@ def remove(path):
         shutil.rmtree(path)
 
 
+def opencode_settings(dest):
+    path = dest / "opencode.json"
+    if (dest / "opencode.jsonc").exists():
+        print("Kept opencode.jsonc. Merge opencode/defaults.json manually for model and output defaults.")
+        return
+    if path.is_symlink():
+        raise ValueError(f"Refusing to replace symlink {path}")
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    defaults = json.loads((src / "opencode/defaults.json").read_text())
+    for name, agent in defaults.pop("agents").items():
+        data.setdefault("agents", {}).setdefault(name, agent)
+    for key, value in defaults.items():
+        data.setdefault(key, value)
+    dest.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest) as staging:
+        tmp = Path(staging) / path.name
+        tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        tmp.chmod(0o600)
+        os.replace(tmp, path)
+
+
 def install(client):
     claude = client == "claude"
-    dest = Path(os.getenv("CLAUDE_CONFIG_DIR" if claude else "CODEX_HOME") or home / ("." + client))
-    skills = dest / "skills" if claude else home / ".agents/skills"
+    opencode = client == "opencode"
+    if opencode:
+        dest = Path(os.getenv("XDG_CONFIG_HOME") or home / ".config") / "opencode"
+    else:
+        dest = Path(os.getenv("CLAUDE_CONFIG_DIR" if claude else "CODEX_HOME") or home / ("." + client))
+    skills = home / ".agents/skills" if client == "codex" else dest / "skills"
     kit = dest / "kit" if claude else dest / "vista-ai-kit"
     manifest = kit / "installed.json"
     memory = dest / ("CLAUDE.md" if claude else "AGENTS.md")
-    updated = preferences(memory, claude)
+    updated = preferences(memory, client)
     if claude:
         settings = dest / "settings.json"
         data = json.loads(settings.read_text()) if settings.exists() else {}
@@ -64,10 +95,18 @@ def install(client):
     for path in (src / "agents").glob("*.md"):
         if claude:
             wanted["agents/" + path.name] = path
+        elif opencode:
+            if path.stem in ("docs-writer", "gate"):
+                description, body = agent_text(path)
+                wanted["agents/" + path.name] = (
+                    f"---\ndescription: {json.dumps(description)}\nmode: subagent\n---\n{body}\n")
         else:
             wanted["agents/" + path.stem + ".toml"] = codex_agent(path)
 
-    if not claude:
+    if opencode:
+        for path in (src / "opencode/agents").glob("*.md"):
+            wanted["agents/" + path.name] = path
+    if client == "codex":
         for path in (src / "codex/agents").glob("*.toml"):
             wanted["agents/" + path.name] = path
 
@@ -87,6 +126,8 @@ def install(client):
         else:
             installed.append(rel)
 
+    if opencode:
+        opencode_settings(dest)
     kit.mkdir(parents=True, exist_ok=True)
     for rel in old - wanted.keys():
         if not targets[rel].is_symlink():
@@ -113,7 +154,8 @@ def install(client):
 
 
 parser = argparse.ArgumentParser()
-parser.add_argument("client", nargs="?", choices=["claude", "codex", "both"], default="both")
+parser.add_argument("client", nargs="?", choices=["claude", "codex", "opencode", "both", "all"], default="both")
 choice = parser.parse_args().client
-for client in ("claude", "codex") if choice == "both" else (choice,):
+groups = {"both": ("claude", "codex"), "all": ("opencode", "claude", "codex")}
+for client in groups.get(choice, (choice,)):
     install(client)
