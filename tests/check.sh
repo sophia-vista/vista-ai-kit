@@ -1,7 +1,7 @@
 #!/bin/bash
 # Checks skill and agent frontmatter, scans for private details, and installs into a temporary HOME.
 set -euo pipefail
-unset CODEX_HOME CLAUDE_CONFIG_DIR
+unset CODEX_HOME CLAUDE_CONFIG_DIR XDG_CONFIG_HOME
 cd "$(dirname "$0")/.."
 fail() { echo "FAIL: $*"; exit 1; }
 
@@ -116,4 +116,29 @@ PY
 )
 HOME="$tmp/claude-only" bash install.sh claude
 [ ! -e "$tmp/claude-only/.codex" ] || fail "Claude-only install wrote Codex files"
+(
+  export HOME="$tmp/open home" XDG_CONFIG_HOME="$tmp/config"
+  dest="$XDG_CONFIG_HOME/opencode"
+  mkdir -p "$dest"
+  echo '{"plugins":["mine"],"agents":{"plan":{"model":"mine"}}}' > "$dest/opencode.json"
+  bash install.sh opencode
+  [ ! -e "$HOME/.claude" ] && [ ! -e "$HOME/.codex" ] || fail "wrong OpenCode target"
+  cp -r "$dest" "$tmp/open-first"
+  bash install.sh all
+  diff -r "$tmp/open-first" "$dest"
+  [ -f "$HOME/.claude/CLAUDE.md" ] && [ -f "$HOME/.codex/AGENTS.md" ] || fail "all skipped a client"
+  python3 -I - "$dest" <<'PY'
+import json, sys
+from pathlib import Path
+dest = Path(sys.argv[1])
+config = json.loads((dest / "opencode.json").read_text())
+assert config["plugins"] == ["mine"] and config["agents"]["plan"]["model"] == "mine"
+assert config["model"] == "openai/gpt-6.3-astra-fast"
+assert config["agents"]["explore"]["model"].endswith("-free#low")
+for name in ("test-manager", "ui-ux", "docs-writer", "gate", "architect", "reviewer", "debugger"):
+    assert "mode: subagent" in (dest / f"agents/{name}.md").read_text()
+assert (dest / "skills/delegation/SKILL.md").is_file()
+assert (dest / "AGENTS.md").read_text().count("<!-- vista-ai-kit:start -->") == 1
+PY
+)
 echo "All checks passed"

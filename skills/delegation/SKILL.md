@@ -7,6 +7,10 @@ description: Choose roles and limit context for features, audits and long builds
 
 Work directly for small edits, targeted searches and short checks. Delegate only when authorized and the saved work outweighs a new agent's startup cost. Keep decisions and final accountability in the main session.
 
+## OpenCode
+
+Use `explore` for broad searches, `ui-ux` for interface work and `test-manager` for coverage or failure investigation. Give `gate` one exact check. Reserve `architect` and `debugger` for hard decisions and elusive failures. Use `reviewer` for a scoped diff and `docs-writer` for a finished change. If a model is unavailable, continue directly and disclose the skipped role.
+
 ## Codex
 
 Use the current session for matching roles. If custom agents or models are unavailable, continue directly.

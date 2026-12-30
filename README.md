@@ -1,6 +1,6 @@
 # vista-ai-kit
 
-Shared personal preferences, six skills and four shared agents for Claude Code and Codex. Project instructions take priority over personal preferences.
+Shared personal preferences, six skills and agents for Claude Code, Codex and OpenCode V2. Project instructions take priority over personal preferences.
 
 ## Install
 
@@ -10,9 +10,11 @@ Run as the account that will use the kit. Requires Bash and Python 3.9+. From a 
 bash install.sh codex
 bash install.sh claude
 bash install.sh both
+bash install.sh opencode
+bash install.sh all
 ```
 
-Running without arguments installs both clients. Start a new session after installation.
+Running without arguments or with `both` installs Claude Code and Codex. `all` includes OpenCode. Start a new session after installation.
 
 ## Cloud setup
 
@@ -44,6 +46,27 @@ This follows the default branch. It installs personal tools only. Run project de
 
 `CLAUDE_CONFIG_DIR` and `CODEX_HOME` override the corresponding client directories. Codex skills always use the user's home directory. Codex adds two read-only roles for planning and review. Scout is also read-only. Claude model aliases and tool lists stay in Claude.
 
+## OpenCode routing
+
+On Windows you can also run `python -X utf8 install.py opencode`. The installer uses `~/.config/opencode` (or `$XDG_CONFIG_HOME/opencode`) for `AGENTS.md`, skills, Markdown agents and the `vista-ai-kit` manifest and templates. Built-in Build and Explore cover builder and scout. The kit reuses the shared gate and docs-writer.
+
+The installer adds missing top-level settings and missing agent entries to `opencode.json`. Existing entries, including plugins, win on every install. If you use `opencode.jsonc`, merge [the defaults](opencode/defaults.json) yourself. Use `opencode debug agents` to check the result.
+
+| Role | Default | Manual alternative |
+| --- | --- | --- |
+| Build, test-manager | Astra Fast medium | Sonnet medium |
+| Plan, reviewer, ui-ux | Sonnet medium | Astra medium |
+| Architect | Opus high | Astra high |
+| Debugger | Astra high | Opus high |
+| Explore, general, docs-writer, title, summary | DeepSeek V4.1 Flash Free low | Astra Fast low |
+| Gate | Astra Fast low | Run the check directly |
+
+`claude-agent/sonnet` and `claude-agent/opus` are rolling aliases (5.6 at setup). Check availability with `/models`. A session selection persists across primary agent changes. Select Sonnet manually if switching to Plan in an existing Astra session.
+
+Use specialists on demand, for example “Ask ui-ux to check the mobile checkout” or “Ask test-manager to reproduce the failing test.” Tool output is capped at 300 lines or 16 KiB per result. Narrow the query or inspect the saved log for missing details.
+
+Free availability can change. Title and summary tasks can send conversation content to OpenCode's free provider automatically. For private work, remove or replace the free model entries before starting a session. For manual fallback, select an alternative with `/models` and continue directly. For pinned subagents or background roles, change `agents.<name>.model` in the config. No automatic retry across providers or paid DeepSeek API is configured.
+
 ## Codex routing
 
 For the fewest handoffs on feature work, start with Astra. For routine work, start with Sol. The installer leaves your main model and config.toml alone.
@@ -61,4 +84,4 @@ The delegation skill guides role selection when the client supports custom agent
 
 Rerun the installer after updating the checkout. Existing personal skills and agents are skipped on first install. The kit replaces files it previously installed, including edits inside managed skill folders. Keep personal notes outside the marked preference block. Removing the cloud setup command stops future installs. Existing files remain until removed or the environment is rebuilt.
 
-Run `bash tests/check.sh` with Python 3.11+ to check both installers in temporary homes and parse generated TOML.
+Run `bash tests/check.sh` with Python 3.11+ to check all three clients in temporary homes and parse generated TOML.
