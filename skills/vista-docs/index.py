@@ -25,8 +25,7 @@ def files(root):
         paths -= {os.fsdecode(p) for p in ignored.stdout.split(b'\0') if p}
         return sorted(p for p in paths if not set(Path(p).parts) & SKIP)
     except (FileNotFoundError, subprocess.CalledProcessError):
-        return sorted(str(p.relative_to(root)) for p in root.rglob('*') if p.is_file()
-                      and not p.is_symlink() and not set(p.relative_to(root).parts) & SKIP)
+        raise SystemExit('Git is required to respect ignore rules. Install Git and run in a Git repository.')
 
 
 def fingerprint(path):
@@ -63,6 +62,7 @@ def sections(text):
 def connect(root):
     cache = root / '.vista-docs'
     cache.mkdir(exist_ok=True)
+    (cache / '.gitignore').write_text('*\n', encoding='utf-8')
     db = sqlite3.connect(cache / 'index.sqlite3')
     db.executescript('CREATE TABLE IF NOT EXISTS sections (path TEXT, line INTEGER, title TEXT, body TEXT);'
                      'CREATE TABLE IF NOT EXISTS refs (doc TEXT, line INTEGER, target TEXT, hash TEXT);')
@@ -73,6 +73,7 @@ def index(root):
     paths = files(root)
     known = set(paths)
     db = connect(root)
+    previous = {(doc, target): old for doc, target, old in db.execute('SELECT doc, target, hash FROM refs')}
     with db:
         db.execute('DELETE FROM sections')
         db.execute('DELETE FROM refs')
@@ -91,8 +92,8 @@ def index(root):
                 for mention in set(MENTION.findall(body)):
                     candidates = [mention, os.path.normpath(os.path.join(os.path.dirname(name), mention))]
                     for target in dict.fromkeys(candidates):
-                        if target in known and target != name and (root / target).is_file() and not (root / target).is_symlink():
-                            db.execute('INSERT INTO refs VALUES (?, ?, ?, ?)', (name, line, target, fingerprint(root / target)))
+                        if target != name and ((target in known and (root / target).is_file() and not (root / target).is_symlink()) or (name, target) in previous):
+                            db.execute('INSERT INTO refs VALUES (?, ?, ?, ?)', (name, line, target, previous.get((name, target), fingerprint(root / target))))
     print('Indexed %d sections and %d explicit file mentions.' % (
         db.execute('SELECT count(*) FROM sections').fetchone()[0], db.execute('SELECT count(*) FROM refs').fetchone()[0]))
 
@@ -130,9 +131,18 @@ def stale(root):
         print('No changes to explicitly referenced files detected; other changes may affect documentation.')
 
 
+def acknowledge(root):
+    db = require_index(root)
+    with db:
+        for doc, line, target in db.execute('SELECT doc, line, target FROM refs').fetchall():
+            db.execute('UPDATE refs SET hash = ? WHERE doc = ? AND line = ? AND target = ?',
+                       (fingerprint(root / target), doc, line, target))
+    print('Reference baseline updated.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['index', 'search', 'stale'])
+    parser.add_argument('command', choices=['index', 'search', 'stale', 'acknowledge'])
     parser.add_argument('root', type=Path)
     parser.add_argument('query', nargs='?')
     args = parser.parse_args()
@@ -145,8 +155,10 @@ def main():
         search(root, args.query)
     elif args.command == 'index':
         index(root)
-    else:
+    elif args.command == 'stale':
         stale(root)
+    else:
+        acknowledge(root)
 
 
 if __name__ == '__main__':

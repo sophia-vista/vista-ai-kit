@@ -39,6 +39,11 @@ class IndexTest(unittest.TestCase):
                 docs.index(root)
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 docs.stale(root)
+            self.assertIn('src/reward.kt', out.getvalue())
+            with contextlib.redirect_stdout(io.StringIO()):
+                docs.acknowledge(root)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                docs.stale(root)
             self.assertIn('No changes', out.getvalue())
 
 
