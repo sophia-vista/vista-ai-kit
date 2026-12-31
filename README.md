@@ -1,6 +1,12 @@
 # vista-ai-kit
 
-Shared personal preferences, six skills and agents for Claude Code, Codex and OpenCode V2. Project instructions take priority over personal preferences.
+Shared personal preferences, skills and agents for Claude Code, Codex and OpenCode V2. Project instructions take priority over personal preferences.
+
+## Project documentation
+
+Ask your agent to use `vista-docs` to index project Markdown and write or refresh readable documentation. It searches locally by heading and section, records explicit file references, and flags referenced files that changed. When available, CodeGraph supplies code relationships; the agent checks source and writes prose using its normal model allowance. The index is lexical, does not add nodes to CodeGraph, and requires an explicit refresh; it does not watch files or find every affected document. It skips Git-ignored files. Keep the generated `.vista-docs/` cache out of version control, for example with a project's Git exclude file.
+
+Example: “Use vista-docs to document the current expedition reward flow and compare it with our existing design notes. Cite the source and mark uncertainty.”
 
 ## Install
 

@@ -91,7 +91,7 @@ assert routing not in (root / ".claude/CLAUDE.md").read_text()
 assert not (codex / "config.toml").exists()
 for f in Path("skills").glob("*/SKILL.md"):
     assert (root / ".agents" / f).read_bytes() == f.read_bytes()
-assert len(json.loads((codex / "vista-ai-kit/installed.json").read_text())) == 12
+assert len(json.loads((codex / "vista-ai-kit/installed.json").read_text())) == len(list(Path("skills").glob("*/SKILL.md"))) + len(list(Path("agents").glob("*.md"))) + len(list(Path("codex/agents").glob("*.toml")))
 PY
 
 (
@@ -141,4 +141,5 @@ assert (dest / "skills/delegation/SKILL.md").is_file()
 assert (dest / "AGENTS.md").read_text().count("<!-- vista-ai-kit:start -->") == 1
 PY
 )
+python3 -m unittest discover -s tests -p 'test_vista_docs.py'
 echo "All checks passed"
