@@ -17,14 +17,32 @@ function Get-BuildStatus {
         if ($line -match '^Running (.+)$') { $running = "$elapsed  $($Matches[1])" }
         if ($line -match '^Waiting (.+)$') { $waiting += "  $elapsed  $($Matches[1])" }
     }
-    $last = 'No completed builds'
+    if ($running -eq 'Idle') {
+        $lock = [Threading.Mutex]::new($false, 'Local\OpenCodeGradle')
+        try {
+            try { $free = $lock.WaitOne(0) } catch [Threading.AbandonedMutexException] { $free = $true }
+            if ($free) {
+                $lock.ReleaseMutex()
+            } else {
+                $running = 'Busy (unreported build)'
+                $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
+                $cmd = @(Get-CimInstance Win32_Process -Filter "Name='cmd.exe' AND SessionId=$session" -ErrorAction Ignore |
+                    Where-Object { $_.CommandLine -match '\\gradlew\.bat\b' })
+                if ($cmd.Count -eq 1 -and $cmd[0].CommandLine -match '\\([^\\"]+)\\gradlew\.bat\b') {
+                    $age = (Get-Date) - $cmd[0].CreationDate
+                    $running = '{0:00}:{1:00}  {2} (estimated)' -f [math]::Floor($age.TotalMinutes), $age.Seconds, $Matches[1]
+                }
+            }
+        } finally { $lock.Dispose() }
+    }
+    $last = 'No reported results'
     try {
         $result = [IO.File]::ReadAllText("$queueDir\last.txt")
         if ($result) { $last = "$([IO.File]::GetLastWriteTime("$queueDir\last.txt").ToString('HH:mm'))  $result" }
     } catch {}
     'GRADLE                       {0:N1} GiB free RAM' -f ($memory.AvailablePhysicalMemory / 1GB)
     "Active    $running"
-    "Waiting   $($waiting.Count)"
+    "Waiting   $($waiting.Count) reported"
     $waiting | Select-Object -First 5
     if ($waiting.Count -gt 5) { "  + $($waiting.Count - 5) more" }
     "Last      $last"

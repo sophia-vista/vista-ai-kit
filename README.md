@@ -54,6 +54,8 @@ This follows the default branch. It installs personal tools only. Run project de
 
 ## OpenCode routing
 
+From a phone connected to the same Windows OpenCode server, send `/builds` for a snapshot. This uses the server's PowerShell and submits the status, including worktree folder names, to the current chat model. No extra listener is needed. A busy queue without a status file shows an estimated worktree if exactly one Gradle wrapper process is visible. Older wrappers can hold the lock without reporting waiting builds or results.
+
 Open a small live build monitor from PowerShell (adjust the path for a custom config location):
 
 ```powershell
