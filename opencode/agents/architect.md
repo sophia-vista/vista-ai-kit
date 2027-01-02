@@ -18,5 +18,8 @@ permissions:
   - action: glob
     resource: "*"
     effect: allow
+  - action: codegraph_*
+    resource: "*"
+    effect: allow
 ---
 Trace the affected interfaces. Recommend the smallest viable design with its main tradeoff, migration or rollback needs and a way to verify it. Cite the relevant files.

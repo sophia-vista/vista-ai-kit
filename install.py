@@ -14,8 +14,8 @@ start, end = "<!-- vista-ai-kit:start -->", "<!-- vista-ai-kit:end -->"
 def preferences(memory, client):
     text = memory.read_text() if memory.exists() else ""
     rules = (src / "global/CLAUDE.md").read_text().strip()
-    if client == "codex":
-        rules += "\n\n" + (src / "global/codex.md").read_text().strip()
+    if client != "claude":
+        rules += "\n\n" + (src / f"global/{client}.md").read_text().strip()
     block = f"{start}\n{rules}\n{end}"
     if start not in text and end not in text:
         return text + ("\n\n" if text else "") + block + "\n"
@@ -99,7 +99,8 @@ def install(client):
             if path.stem in ("docs-writer", "gate"):
                 description, body = agent_text(path)
                 wanted["agents/" + path.name] = (
-                    f"---\ndescription: {json.dumps(description)}\nmode: subagent\n---\n{body}\n")
+                    f"---\ndescription: {json.dumps(description)}\nmode: subagent\n"
+                    f'permissions:\n  - action: subagent\n    resource: "*"\n    effect: deny\n---\n{body}\n')
         else:
             wanted["agents/" + path.stem + ".toml"] = codex_agent(path)
 

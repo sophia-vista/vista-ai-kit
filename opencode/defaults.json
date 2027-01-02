@@ -1,15 +1,18 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "model": "openai/gpt-6.3-astra-fast",
-  "tool_output": { "max_lines": 300, "max_bytes": 16384 },
+  "tool_output": { "max_lines": 600, "max_bytes": 32768 },
   "agents": {
     "build": { "model": "openai/gpt-6.3-astra-fast#medium" },
     "plan": { "model": "claude-agent/sonnet#medium" },
-    "explore": { "model": "opencode/deepseek-v4.1-flash-free#low" },
+    "explore": {
+      "model": "opencode/deepseek-v4.1-flash-free#low",
+      "permissions": [{ "action": "codegraph_*", "resource": "*", "effect": "allow" }]
+    },
     "general": { "model": "opencode/deepseek-v4.1-flash-free#low" },
     "title": { "model": "opencode/deepseek-v4.1-flash-free#low" },
     "summary": { "model": "opencode/deepseek-v4.1-flash-free#low" },
     "docs-writer": { "model": "opencode/deepseek-v4.1-flash-free#low" },
-    "gate": { "model": "openai/gpt-6.3-astra-fast#low" }
+    "gate": { "model": "opencode/deepseek-v4.1-flash-free#low" }
   }
 }
