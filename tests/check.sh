@@ -132,7 +132,7 @@ HOME="$tmp/claude-only" bash install.sh claude
 import json, sys
 from pathlib import Path
 dest = Path(sys.argv[1])
-for rel in ("gradle.ps1", "plugins/gradle-queue.js"):
+for rel in ("gradle.ps1", "gradle-status.ps1", "plugins/gradle-queue.js"):
     target = dest / rel
     if sys.platform == "win32":
         assert target.read_bytes() == (Path("opencode") / target.name).read_bytes()
