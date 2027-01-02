@@ -1178,6 +1178,7 @@ def codegraph_command(root, query):
             hay = (name + ' ' + qualified).casefold()
             if any(w in hay for w in words):
                 matches.append((path, line, name, kind))
+        db.close()
         for path, line, name, kind in sorted(set(matches))[:20]:
             print(f'  - {path}:{line} {name} ({kind}) [local-scan]')
         if not matches:
