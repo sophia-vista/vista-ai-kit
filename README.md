@@ -54,6 +54,8 @@ This follows the default branch. It installs personal tools only. Run project de
 
 ## OpenCode routing
 
+On Windows the OpenCode install includes `plugins/gradle-queue.js` and `gradle.ps1`. Start a PowerShell command with `./gradlew` or `.\gradlew.bat` from the project root. One build runs at a time across OpenCode worktrees in the same Windows session, with two workers, parallel project execution disabled, build caching enabled and a ten-minute Gradle daemon idle timeout. Other shells, IDE builds and commands inside scripts run independently. If PowerShell blocks local scripts, check your device's execution policy. The installer leaves existing personal files alone.
+
 On Windows you can also run `python -X utf8 install.py opencode`. The installer uses `~/.config/opencode` (or `$XDG_CONFIG_HOME/opencode`) for `AGENTS.md`, skills, Markdown agents and the `vista-ai-kit` manifest and templates. Built-in Build and Explore cover builder and scout. The kit reuses the shared gate and docs-writer.
 
 The installer adds missing top-level settings and missing agent entries to `opencode.json`. Existing entries, including plugins, win on every install, so apply later changes to the defaults yourself. If you use `opencode.jsonc`, merge [the defaults](opencode/defaults.json) yourself. Use `opencode debug agents` to check the result.

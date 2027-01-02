@@ -126,11 +126,18 @@ HOME="$tmp/claude-only" bash install.sh claude
   cp -r "$dest" "$tmp/open-first"
   bash install.sh all
   diff -r "$tmp/open-first" "$dest"
+  python3 -I tests/check_gradle_queue.py "$dest/gradle.ps1"
   [ -f "$HOME/.claude/CLAUDE.md" ] && [ -f "$HOME/.codex/AGENTS.md" ] || fail "all skipped a client"
   python3 -I - "$dest" "$HOME" <<'PY'
 import json, sys
 from pathlib import Path
 dest = Path(sys.argv[1])
+for rel in ("gradle.ps1", "plugins/gradle-queue.js"):
+    target = dest / rel
+    if sys.platform == "win32":
+        assert target.read_bytes() == (Path("opencode") / target.name).read_bytes()
+    else:
+        assert not target.exists()
 config = json.loads((dest / "opencode.json").read_text())
 assert config["plugins"] == ["mine"] and config["agents"]["plan"]["model"] == "mine"
 assert config["model"] == "openai/gpt-6.3-astra-fast"
