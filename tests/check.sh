@@ -132,6 +132,7 @@ HOME="$tmp/claude-only" bash install.sh claude
 import json, sys
 from pathlib import Path
 dest = Path(sys.argv[1])
+assert (dest / "plugins/worktree-titles.js").read_bytes() == Path("opencode/worktree-titles.js").read_bytes()
 for rel in ("gradle.ps1", "gradle-status.ps1", "plugins/gradle-queue.js", "commands/builds.md"):
     target = dest / rel
     if sys.platform == "win32":
@@ -156,5 +157,6 @@ for other in (".claude/CLAUDE.md", ".codex/AGENTS.md"):
     assert rules not in (Path(sys.argv[2]) / other).read_text()
 PY
 )
+if command -v node >/dev/null; then node tests/worktree-titles.mjs; fi
 python3 -m unittest discover -s tests -p 'test_vista_docs.py'
 echo "All checks passed"

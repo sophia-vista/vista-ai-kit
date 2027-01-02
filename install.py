@@ -109,6 +109,7 @@ def install(client):
         for path in (src / "opencode/agents").glob("*.md"):
             wanted["agents/" + path.name] = path
         roots.update(config=dest, plugins=dest / "plugins", commands=dest / "commands")
+        wanted["plugins/worktree-titles.js"] = src / "opencode/worktree-titles.js"
         queue = {"config/gradle.ps1": src / "opencode/gradle.ps1",
                  "config/gradle-status.ps1": src / "opencode/gradle-status.ps1",
                  "plugins/gradle-queue.js": src / "opencode/gradle-queue.js"}
@@ -122,8 +123,8 @@ def install(client):
     old = set(json.loads(manifest.read_text())) if manifest.exists() else set()
     targets = {}
     for rel in old | wanted.keys():
-        windows_file = rel in queue or (opencode and rel == "commands/builds.md")
-        if not windows_file and not re.fullmatch(r"(skills/[\w-]+|agents/[\w-]+\.(md|toml))", rel):
+        client_file = rel in queue or (opencode and rel in {"commands/builds.md", "plugins/worktree-titles.js"})
+        if not client_file and not re.fullmatch(r"(skills/[\w-]+|agents/[\w-]+\.(md|toml))", rel):
             raise ValueError(f"Invalid kit path {rel}")
         folder, name = rel.split("/")
         targets[rel] = roots[folder] / name
