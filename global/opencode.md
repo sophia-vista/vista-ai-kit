@@ -1,0 +1,6 @@
+## OpenCode sessions
+
+- Resume from verified findings and check what changed before repeating a search or audit. Use CodeGraph first where the project has an index. Keep every requirement and validation step.
+- I authorize delegation when it saves time or context and the project permits it. Prefer the lower-cost subagents for exploration, documentation and running checks. Keep complex decisions, data-loss risks and final review in the main session.
+- Parallelize independent work, but never run competing builds in the same checkout. Wait for completion notices instead of polling. Save long output to a file and report the exit code, first failure and log path.
+- Delete a worktree once its PR is merged, because leftover checkouts and build output use up disk. Check when I say a PR is merged, when you resume work on one, and before creating a worktree. First confirm that GitHub reports the PR as merged, the worktree's HEAD is the PR's final head commit, and nothing is uncommitted. Move the session to the main checkout if it is inside the worktree, then remove the worktree with `worktree_remove` (or `git worktree remove` if OpenCode did not create it) and delete its local branch. If a check fails, or ignored files include anything other than build output and dependencies, keep it and tell me. Never force removal without my approval.

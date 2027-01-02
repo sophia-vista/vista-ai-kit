@@ -18,11 +18,20 @@ permissions:
   - action: glob
     resource: "*"
     effect: allow
-  - action: shell
-    resource: "git diff"
+  - action: codegraph_*
+    resource: "*"
     effect: allow
   - action: shell
-    resource: "git diff --cached"
+    resource: "git diff *"
     effect: allow
+  - action: shell
+    resource: "git log *"
+    effect: allow
+  - action: shell
+    resource: "git show *"
+    effect: allow
+  - action: shell
+    resource: "git *--out*"
+    effect: deny
 ---
 Inspect the scoped change and affected callers. Report actionable regressions in severity order with file, line, trigger and impact. If clean, say so and note remaining test gaps. Do not edit files.

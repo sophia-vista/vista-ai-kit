@@ -127,7 +127,7 @@ HOME="$tmp/claude-only" bash install.sh claude
   bash install.sh all
   diff -r "$tmp/open-first" "$dest"
   [ -f "$HOME/.claude/CLAUDE.md" ] && [ -f "$HOME/.codex/AGENTS.md" ] || fail "all skipped a client"
-  python3 -I - "$dest" <<'PY'
+  python3 -I - "$dest" "$HOME" <<'PY'
 import json, sys
 from pathlib import Path
 dest = Path(sys.argv[1])
@@ -135,10 +135,18 @@ config = json.loads((dest / "opencode.json").read_text())
 assert config["plugins"] == ["mine"] and config["agents"]["plan"]["model"] == "mine"
 assert config["model"] == "openai/gpt-6.3-astra-fast"
 assert config["agents"]["explore"]["model"].endswith("-free#low")
+assert config["agents"]["explore"]["permissions"][0]["action"] == "codegraph_*"
 for name in ("test-manager", "ui-ux", "docs-writer", "gate", "architect", "reviewer", "debugger"):
-    assert "mode: subagent" in (dest / f"agents/{name}.md").read_text()
+    text = (dest / f"agents/{name}.md").read_text()
+    assert "mode: subagent" in text
+    denied = "*" if name in ("architect", "reviewer") else "subagent"
+    assert f'resource: "*"\n    effect: deny' in text and denied in text.split("permissions:")[1].split("\n")[1]
 assert (dest / "skills/delegation/SKILL.md").is_file()
 assert (dest / "AGENTS.md").read_text().count("<!-- vista-ai-kit:start -->") == 1
+rules = Path("global/opencode.md").read_text().strip()
+assert rules in (dest / "AGENTS.md").read_text()
+for other in (".claude/CLAUDE.md", ".codex/AGENTS.md"):
+    assert rules not in (Path(sys.argv[2]) / other).read_text()
 PY
 )
 python3 -m unittest discover -s tests -p 'test_vista_docs.py'

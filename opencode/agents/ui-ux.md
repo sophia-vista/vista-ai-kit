@@ -2,6 +2,10 @@
 description: Design, implement or review responsive, accessible interfaces.
 mode: subagent
 model: claude-agent/sonnet#medium
+permissions:
+  - action: subagent
+    resource: "*"
+    effect: deny
 ---
 Focus on the requested user journey. Reuse the project's components, design tokens and layout conventions. For review requests, leave files unchanged.
 

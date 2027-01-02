@@ -56,7 +56,7 @@ This follows the default branch. It installs personal tools only. Run project de
 
 On Windows you can also run `python -X utf8 install.py opencode`. The installer uses `~/.config/opencode` (or `$XDG_CONFIG_HOME/opencode`) for `AGENTS.md`, skills, Markdown agents and the `vista-ai-kit` manifest and templates. Built-in Build and Explore cover builder and scout. The kit reuses the shared gate and docs-writer.
 
-The installer adds missing top-level settings and missing agent entries to `opencode.json`. Existing entries, including plugins, win on every install. If you use `opencode.jsonc`, merge [the defaults](opencode/defaults.json) yourself. Use `opencode debug agents` to check the result.
+The installer adds missing top-level settings and missing agent entries to `opencode.json`. Existing entries, including plugins, win on every install, so apply later changes to the defaults yourself. If you use `opencode.jsonc`, merge [the defaults](opencode/defaults.json) yourself. Use `opencode debug agents` to check the result.
 
 | Role | Default | Manual alternative |
 | --- | --- | --- |
@@ -64,14 +64,15 @@ The installer adds missing top-level settings and missing agent entries to `open
 | Plan, reviewer, ui-ux | Sonnet medium | Astra medium |
 | Architect | Opus high | Astra high |
 | Debugger | Astra high | Opus high |
-| Explore, general, docs-writer, title, summary | DeepSeek V4.1 Flash Free low | Astra Fast low |
-| Gate | Astra Fast low | Run the check directly |
+| Explore, general, docs-writer, gate, title, summary | DeepSeek V4.1 Flash Free low | Astra Fast low |
 
 `claude-agent/sonnet` and `claude-agent/opus` are rolling aliases (5.6 at setup). Check availability with `/models`. A session selection persists across primary agent changes. Select Sonnet manually if switching to Plan in an existing Astra session.
 
-Use specialists on demand, for example “Ask ui-ux to check the mobile checkout” or “Ask test-manager to reproduce the failing test.” Tool output is capped at 300 lines or 16 KiB per result. Narrow the query or inspect the saved log for missing details.
+Use specialists on demand, for example “Ask ui-ux to check the mobile checkout” or “Ask test-manager to reproduce the failing test.” Tool output is capped at 600 lines or 32 KiB per result. Narrow the query or inspect the saved log for missing details.
 
 Free availability can change. Title and summary tasks can send conversation content to OpenCode's free provider automatically. For private work, remove or replace the free model entries before starting a session. For manual fallback, select an alternative with `/models` and continue directly. For pinned subagents or background roles, change `agents.<name>.model` in the config. No automatic retry across providers or paid DeepSeek API is configured.
+
+Kit subagents cannot launch other subagents. `global/opencode.md` adds session rules for OpenCode only, including deleting a worktree after its PR is merged. This is an instruction the agent follows during a session, not a background job.
 
 ## Codex routing
 
