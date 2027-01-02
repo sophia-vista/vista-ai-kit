@@ -110,6 +110,7 @@ def install(client):
             wanted["agents/" + path.name] = path
         roots.update(config=dest, plugins=dest / "plugins")
         queue = {"config/gradle.ps1": src / "opencode/gradle.ps1",
+                 "config/gradle-status.ps1": src / "opencode/gradle-status.ps1",
                  "plugins/gradle-queue.js": src / "opencode/gradle-queue.js"}
         if os.name == "nt":
             wanted.update(queue)

@@ -54,6 +54,14 @@ This follows the default branch. It installs personal tools only. Run project de
 
 ## OpenCode routing
 
+Open a small live build monitor from PowerShell (adjust the path for a custom config location):
+
+```powershell
+Start-Process powershell -ArgumentList "-NoProfile -File `"$HOME\.config\opencode\gradle-status.ps1`""
+```
+
+Press `Q` to quit. For a snapshot run `& "$HOME/.config/opencode/gradle-status.ps1" -Once`. Only builds started through the updated wrapper report status. The monitor stores worktree folder names and results locally, without command arguments or logs.
+
 On Windows the OpenCode install includes `plugins/gradle-queue.js` and `gradle.ps1`. Start a PowerShell command with `./gradlew` or `.\gradlew.bat` from the project root. One build runs at a time across OpenCode worktrees in the same Windows session, with two workers, parallel project execution disabled, build caching enabled and a ten-minute Gradle daemon idle timeout. Other shells, IDE builds and commands inside scripts run independently. If PowerShell blocks local scripts, check your device's execution policy. The installer leaves existing personal files alone.
 
 On Windows you can also run `python -X utf8 install.py opencode`. The installer uses `~/.config/opencode` (or `$XDG_CONFIG_HOME/opencode`) for `AGENTS.md`, skills, Markdown agents and the `vista-ai-kit` manifest and templates. Built-in Build and Explore cover builder and scout. The kit reuses the shared gate and docs-writer.

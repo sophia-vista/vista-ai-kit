@@ -1,12 +1,14 @@
+import os
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from subprocess import Popen, PIPE, STDOUT
+from subprocess import Popen, PIPE, STDOUT, check_output
 
 if sys.platform != "win32":
     sys.exit(0)
 
 with TemporaryDirectory() as folder:
+    env = dict(os.environ, LOCALAPPDATA=folder)
     script = Path(folder, "gradle.ps1")
     source = Path(sys.argv[1]).read_text()
     assert "OpenCodeGradle" in source
@@ -24,7 +26,7 @@ with TemporaryDirectory() as folder:
             f"exit /b {index}\n"
         )
         jobs.append(Popen(["powershell", "-NoProfile", "-File", script, "gate", "--continue"],
-                          cwd=root, stdout=PIPE, stderr=STDOUT, text=True))
+                          cwd=root, stdout=PIPE, stderr=STDOUT, text=True, env=env))
     try:
         outputs = [job.communicate(timeout=45)[0] for job in jobs]
     finally:
@@ -34,6 +36,11 @@ with TemporaryDirectory() as folder:
                 job.wait()
     assert [job.returncode for job in jobs] == [0, 1], outputs
     assert any("Waiting for another" in text for text in outputs), outputs
+    monitor = Path(sys.argv[1]).with_name("gradle-status.ps1")
+    status = check_output(["powershell", "-NoProfile", "-File", monitor, "-Once"], env=env, text=True)
+    assert "Idle" in status and "Waiting   0" in status, status
+    assert "Passed 0" in status or "Failed(1) 1" in status, status
+    assert not list(Path(folder).rglob("*.job"))
     assert all("--max-workers=2 --no-parallel --build-cache -Dorg.gradle.daemon.idletimeout=600000 gate --continue" in text
                for text in outputs), outputs
     print("Cross-directory lock, limits, argument forwarding and exit codes passed")
