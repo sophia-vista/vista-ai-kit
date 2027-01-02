@@ -104,9 +104,15 @@ def install(client):
         else:
             wanted["agents/" + path.stem + ".toml"] = codex_agent(path)
 
+    queue = {}
     if opencode:
         for path in (src / "opencode/agents").glob("*.md"):
             wanted["agents/" + path.name] = path
+        roots.update(config=dest, plugins=dest / "plugins")
+        queue = {"config/gradle.ps1": src / "opencode/gradle.ps1",
+                 "plugins/gradle-queue.js": src / "opencode/gradle-queue.js"}
+        if os.name == "nt":
+            wanted.update(queue)
     if client == "codex":
         for path in (src / "codex/agents").glob("*.toml"):
             wanted["agents/" + path.name] = path
@@ -114,7 +120,7 @@ def install(client):
     old = set(json.loads(manifest.read_text())) if manifest.exists() else set()
     targets = {}
     for rel in old | wanted.keys():
-        if not re.fullmatch(r"(skills/[\w-]+|agents/[\w-]+\.(md|toml))", rel):
+        if rel not in queue and not re.fullmatch(r"(skills/[\w-]+|agents/[\w-]+\.(md|toml))", rel):
             raise ValueError(f"Invalid kit path {rel}")
         folder, name = rel.split("/")
         targets[rel] = roots[folder] / name
@@ -128,6 +134,8 @@ def install(client):
             installed.append(rel)
 
     if opencode:
+        if queue.keys() - set(installed):
+            installed = [rel for rel in installed if rel not in queue]
         opencode_settings(dest)
     kit.mkdir(parents=True, exist_ok=True)
     for rel in old - wanted.keys():
@@ -151,7 +159,7 @@ def install(client):
     memory.write_text(updated)
     if claude:
         settings.write_text(json.dumps(data, indent=2) + "\n")
-    print(f"vista-ai-kit installed for {client}: {len(installed)} agents and skills, preferences in {memory}")
+    print(f"vista-ai-kit installed for {client}: {len(installed)} items, preferences in {memory}")
 
 
 parser = argparse.ArgumentParser()
